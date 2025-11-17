@@ -1,0 +1,89 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../src/autoload.php';
+
+use BlackCat\Compliance\ComplianceService;
+use BlackCat\Compliance\Config\ComplianceConfig;
+
+$configPath = $argv[1] ?? getenv('BLACKCAT_COMPLIANCE_CONFIG') ?? __DIR__ . '/../config/example.compliance.php';
+$command = $argv[2] ?? 'help';
+$args = array_slice($argv, 3);
+
+$config = ComplianceConfig::fromFile($configPath);
+$service = ComplianceService::boot($config);
+
+match ($command) {
+    'checklists' => printChecklists($service),
+    'audit' => addAudit($service, $args),
+    'feed' => printFeed($service),
+    'feed:tail' => printFeedTail($service, $args),
+    'feed:export' => exportFeed($service, $args),
+    'help' => printHelp(),
+    default => printHelp(1),
+};
+
+function printChecklists(ComplianceService $service): void
+{
+    echo json_encode($service->checklists(), JSON_PRETTY_PRINT) . PHP_EOL;
+}
+
+function addAudit(ComplianceService $service, array $args): void
+{
+    $action = $args[0] ?? null;
+    $contextJson = $args[1] ?? '{}';
+    if ($action === null) {
+        fwrite(STDERR, "Usage: compliance <config> audit <action> '{\"key\":\"value\"}'\n");
+        exit(1);
+    }
+
+    $context = json_decode($contextJson, true);
+    if (!is_array($context)) {
+        fwrite(STDERR, "Context must be JSON object\n");
+        exit(1);
+    }
+
+    $entry = $service->audit($action, $context);
+    echo json_encode($entry, JSON_PRETTY_PRINT) . PHP_EOL;
+}
+
+function printFeed(ComplianceService $service): void
+{
+    echo json_encode($service->auditFeed(), JSON_PRETTY_PRINT) . PHP_EOL;
+}
+
+function printHelp(int $code = 0): never
+{
+    echo <<<TXT
+BlackCat Compliance CLI
+
+Usage:
+  compliance <config> checklists
+  compliance <config> audit <action> '{"key":"value"}'
+  compliance <config> feed
+  compliance <config> feed:tail [limit]
+  compliance <config> feed:export <format> <output>
+TXT;
+    exit($code);
+}
+
+function printFeedTail(ComplianceService $service, array $args): void
+{
+    $limit = isset($args[0]) ? (int) $args[0] : 10;
+    echo json_encode($service->auditTail($limit), JSON_PRETTY_PRINT) . PHP_EOL;
+}
+
+function exportFeed(ComplianceService $service, array $args): void
+{
+    $format = $args[0] ?? null;
+    $output = $args[1] ?? null;
+    if ($format === null || $output === null) {
+        fwrite(STDERR, "Usage: compliance <config> feed:export <format> <output>\nFormats: raw, payout\n");
+        exit(1);
+    }
+
+    $data = $service->export($format);
+    file_put_contents($output, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    echo "exported to {$output}\n";
+}

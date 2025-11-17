@@ -1,0 +1,23 @@
+{
+  "id": "pci-sre",
+  "name": "PCI v4 – SRE scope",
+  "category": "payments",
+  "items": [
+    {
+      "id": "pci-network",
+      "description": "Segmentujte síť a logujte traffic (viz blackcat-mesh).",
+      "severity": "high",
+      "metadata": {
+        "integration": ["blackcat-mesh", "blackcat-observability"]
+      }
+    },
+    {
+      "id": "pci-crypto",
+      "description": "Používejte HSM/KMS z blackcat-crypto pro ukládání PAN.",
+      "severity": "high",
+      "metadata": {
+        "integration": ["blackcat-crypto", "blackcat-crypto-kms"]
+      }
+    }
+  ]
+}

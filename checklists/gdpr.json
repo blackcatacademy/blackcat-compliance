@@ -1,0 +1,24 @@
+{
+  "id": "gdpr-core",
+  "name": "GDPR Core",
+  "category": "privacy",
+  "items": [
+    {
+      "id": "gdpr-data-mapping",
+      "description": "Udržujte aktuální seznam systémů + účel zpracování.",
+      "severity": "high",
+      "metadata": {
+        "reference": "Article 30",
+        "integration": ["blackcat-database", "blackcat-identity"]
+      }
+    },
+    {
+      "id": "gdpr-dsar",
+      "description": "Implementujte DSAR proces propojený na identity UI a orchestrátor.",
+      "severity": "medium",
+      "metadata": {
+        "playbook": "docs/PLAYBOOKS.md#dsar"
+      }
+    }
+  ]
+}
